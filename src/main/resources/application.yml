@@ -1,0 +1,58 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /
+spring:
+  main:
+    allow-bean-definition-overriding: true
+  shardingsphere:
+    props:
+      sql-show: true
+    mode:
+      type: Standalone
+    datasource:
+      names: test
+      test:
+        type: com.zaxxer.hikari.HikariDataSource
+        driverClassName: com.mysql.cj.jdbc.Driver
+        url: jdbc:mysql://192.168.88.8:13306/test?serverTimezone=Asia/Shanghai
+        username: root
+        password: root
+    rules:
+      sharding:
+        tables:
+          #这里以t_user表为例
+          t_test:
+            # 表名的分片规则： # 由数据源名 + 表名组成（参考 Inline 语法规则）
+            actual-data-nodes: test.t_test_${20250904..20250910}
+            table-strategy:
+              standard:
+                shardingColumn: create_time
+                sharding-algorithm-name: t_user_algorithm
+            # 分布式序列策略
+            key-generate-strategy:
+              # 自增列名称，缺省表示不使用自增主键生成器
+              column: id
+              # 分布式序列算法名称
+              key-generator-name: snowflake
+        sharding-algorithms:
+          t_user_algorithm:
+            type: CLASS_BASED
+            props:
+              # 分片策略
+              strategy: standard
+              # 分片算法类
+              algorithmClassName: com.api.algorithm.DateShardingAlgorithm
+        key-generators:
+          # 配置主键生成算法-雪花算法
+          snowflake:
+            type: SNOWFLAKE
+
+mybatis-plus:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.api.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+
